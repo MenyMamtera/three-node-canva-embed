@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three Node Connection Model</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { font-family: Arial, sans-serif; color: #111827; background: #f8fafc; }
+  body { margin: 0; display: grid; place-items: center; min-height: 100vh; }
+  main { width: min(1100px, 96vw); }
+  h1 { text-align: center; margin: 24px 0 6px; }
+  p { text-align: center; color: #4b5563; margin: 0 0 18px; }
+  .panel { background: white; border-radius: 24px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.08); }
+  svg { width: 100%; height: auto; display: block; }
+  label { display: block; margin: 18px auto 8px; max-width: 760px; font-weight: 700; }
+  input { width: 100%; }
+  .note { font-size: 14px; color: #6b7280; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Three Interconnected Points Model</h1>
+  <p>Drag the slider to bring the connection closer together or move it further apart. Node size updates automatically.</p>
+  <div class="panel">
+    <svg id="model" viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive three point model">
+      <rect width="1200" height="760" rx="24" fill="#f8fafc"/>
+      <g id="links" stroke="#2d3748" stroke-width="8" stroke-linecap="round" opacity=".55"></g>
+      <g id="outer" stroke="#2d3748" stroke-width="5" stroke-linecap="round" opacity=".18"></g>
+      <circle id="hub" cx="600" cy="380" r="24" fill="#111827"/>
+      <circle id="a" fill="#60a5fa"/>
+      <circle id="b" fill="#34d399"/>
+      <circle id="c" fill="#fbbf24"/>
+      <g font-family="Arial, sans-serif" font-weight="800" font-size="34" fill="#111827" text-anchor="middle">
+        <text id="ta">Point A</text>
+        <text id="tb">Point B</text>
+        <text id="tc">Point C</text>
+      </g>
+      <text id="status" x="600" y="720" font-family="Arial, sans-serif" font-size="24" fill="#4b5563" text-anchor="middle"></text>
+    </svg>
+    <label for="distance">Connection distance</label>
+    <input id="distance" type="range" min="0" max="100" value="50">
+    <p class="note">Formula used: distance increases positions outward; node radius changes inversely to distance. You can edit this in the script.</p>
+  </div>
+</main>
+
+<script>
+const slider = document.getElementById("distance");
+const links = document.getElementById("links");
+const outer = document.getElementById("outer");
+const hub = { x: 600, y: 380 };
+
+function nodePoint(angle, distance) {
+  return {
+    x: hub.x + Math.cos(angle) * distance,
+    y: hub.y + Math.sin(angle) * distance
+  };
+}
+
+function setCircle(id, point, r) {
+  const el = document.getElementById(id);
+  el.setAttribute("cx", point.x);
+  el.setAttribute("cy", point.y);
+  el.setAttribute("r", r);
+}
+
+function setText(id, point) {
+  const el = document.getElementById(id);
+  el.setAttribute("x", point.x);
+  el.setAttribute("y", point.y + 12);
+}
+
+function line(p1, p2, width = 8, opacity = 1) {
+  return `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke-width="${width}" opacity="${opacity}"/>`;
+}
+
+function update() {
+  const t = Number(slider.value) / 100;
+  const distance = 135 + t * 230;
+  const radius = 108 - t * 48;
+
+  const A = nodePoint(-Math.PI * 5 / 6, distance);
+  const B = nodePoint(-Math.PI / 6, distance);
+  const C = nodePoint(Math.PI / 2, distance);
+
+  links.innerHTML = line(hub, A) + line(hub, B) + line(hub, C);
+  outer.innerHTML = line(A, B, 5, .8) + line(B, C, 5, .8) + line(C, A, 5, .8);
+
+  setCircle("a", A, radius);
+  setCircle("b", B, radius);
+  setCircle("c", C, radius);
+  setText("ta", A);
+  setText("tb", B);
+  setText("tc", C);
+
+  const mode = t < .4 ? "closer connection - larger nodes" : t > .6 ? "wider connection - smaller nodes" : "balanced connection";
+  document.getElementById("status").textContent = mode + ` | distance: ${Math.round(distance)} | node size: ${Math.round(radius)}`;
+}
+
+slider.addEventListener("input", update);
+update();
+</script>
+</body>
+</html>
